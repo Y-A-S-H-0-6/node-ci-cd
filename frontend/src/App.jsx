@@ -1,6 +1,8 @@
 
 import { useMemo, useState } from "react";
 import "./App.css";
+import ProjectsPage from "./pages/ProjectsPage";
+import SettingsPage from "./pages/SettingsPage";
 
 const initialTasks = [
   { id: 1, title: "Review project proposal", due: "2:00 PM", category: "Marketing", priority: "High", completed: false, dueToday: true },
@@ -11,13 +13,38 @@ const initialTasks = [
   { id: 6, title: "Send weekly project report", due: "Today", category: "Marketing", priority: "Medium", completed: false, dueToday: true },
 ];
 
+const initialProfile = {
+  name: "John Doe",
+  email: "john.doe@example.com",
+  role: "Full-Stack Developer",
+  defaultPriority: "Medium",
+  emailNotifications: true,
+  weeklySummary: true,
+  dueReminders: true,
+};
+
+const navItems = [
+  { id: "dashboard", label: "Dashboard" },
+  { id: "projects", label: "Projects" },
+  { id: "settings", label: "Settings" },
+  { id: "about", label: "About Us" },
+];
+
+function getInitials(name) {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "JD";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
 function App() {
   const [tasks, setTasks] = useState(initialTasks);
+  const [profile, setProfile] = useState(initialProfile);
   const [activeFilter, setActiveFilter] = useState("all");
   const [search, setSearch] = useState("");
   const [showForm, setShowForm] = useState(false);
   const [newTask, setNewTask] = useState("");
-  const [newPriority, setNewPriority] = useState("Medium");
+  const [newPriority, setNewPriority] = useState(initialProfile.defaultPriority);
   const [newCategory, setNewCategory] = useState("Development");
   const [activePage, setActivePage] = useState("dashboard");
 
@@ -82,36 +109,103 @@ function App() {
     ? "Good afternoon"
     : "Good evening";
 
+  const handleSaveProfile = (updatedProfile) => {
+    setProfile(updatedProfile);
+    setNewPriority(updatedProfile.defaultPriority);
+  };
+
+  const renderTopbar = () => (
+    <nav className="topbar">
+      <button
+        type="button"
+        className="brand brand-btn"
+        onClick={() => setActivePage("dashboard")}
+      >
+        <div className="brand-icon">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path
+              d="M5 18V6M5 18H19M8 14L11 11L14 13L19 7"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </div>
+        <span>Dashboard</span>
+      </button>
+
+      <div className="nav-links">
+        {navItems.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            className={activePage === item.id ? "nav-link-btn active" : "nav-link-btn"}
+            onClick={() => setActivePage(item.id)}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+
+      <div className="nav-right">
+        {(activePage === "dashboard" || activePage === "projects") && (
+          <div className="search-box">
+            <span className="search-icon">⌕</span>
+            <input
+              type="text"
+              placeholder={
+                activePage === "projects"
+                  ? "Search projects..."
+                  : "Search tasks, projects..."
+              }
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+            />
+          </div>
+        )}
+        <button className="notification-btn" aria-label="Notifications">
+          ♟
+          <span className="notification-dot"></span>
+        </button>
+        <button
+          type="button"
+          className="avatar avatar-btn"
+          onClick={() => setActivePage("settings")}
+          aria-label="Open settings"
+          title={profile.name}
+        >
+          {getInitials(profile.name)}
+        </button>
+      </div>
+    </nav>
+  );
+
+  // Projects page
+  if (activePage === "projects") {
+    return (
+      <div className="app">
+        {renderTopbar()}
+        <ProjectsPage search={search} />
+      </div>
+    );
+  }
+
+  // Settings / Profile page
+  if (activePage === "settings") {
+    return (
+      <div className="app">
+        {renderTopbar()}
+        <SettingsPage profile={profile} onSaveProfile={handleSaveProfile} />
+      </div>
+    );
+  }
+
   // About Us page
   if (activePage === "about") {
     return (
       <div className="app">
-        <nav className="topbar">
-          <div className="brand">
-            <div className="brand-icon">
-              <svg viewBox="0 0 24 24" fill="none">
-                <path
-                  d="M5 18V6M5 18H19M8 14L11 11L14 13L19 7"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </div>
-            <span>Dashboard</span>
-          </div>
-
-          <div className="nav-right">
-            <button
-              className="about-nav-btn"
-              onClick={() => setActivePage("dashboard")}
-            >
-              ← Back to Dashboard
-            </button>
-            <div className="avatar">JD</div>
-          </div>
-        </nav>
+        {renderTopbar()}
 
         <main className="about-page">
           <section className="about-hero">
@@ -168,47 +262,7 @@ function App() {
 
   return (
     <div className="app">
-      {/* Top navigation */}
-      <nav className="topbar">
-        <div className="brand">
-          <div className="brand-icon">
-            <svg viewBox="0 0 24 24" fill="none">
-              <path
-                d="M5 18V6M5 18H19M8 14L11 11L14 13L19 7"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </div>
-          <span>Dashboard</span>
-        </div>
-
-        <div className="nav-right">
-          <button
-            className="about-nav-btn"
-            onClick={() => setActivePage("about")}
-          >
-            About Us
-          </button>
-
-          <div className="search-box">
-            <span className="search-icon">⌕</span>
-            <input
-              type="text"
-              placeholder="Search tasks, projects..."
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-            />
-          </div>
-          <button className="notification-btn" aria-label="Notifications">
-            ♟
-            <span className="notification-dot"></span>
-          </button>
-          <div className="avatar">JD</div>
-        </div>
-      </nav>
+      {renderTopbar()}
 
       {/* Dashboard */}
       <main className="dashboard">
