@@ -37,9 +37,9 @@ jobs:
 
       - name: Create Deployment Package
         run: |
-          mkdir -p deploy/backend deploy/frontend
+          mkdir -p deploy/backend/dist deploy/frontend
 
-          cp -a backend/dist/. deploy/backend/
+          cp -a backend/dist/. deploy/backend/dist/
           cp backend/package.json backend/package-lock.json backend/ecosystem.config.cjs deploy/backend/
 
           cp -a frontend/dist/. deploy/frontend/
