@@ -20,17 +20,17 @@ jobs:
           node-version: "26.15.1"
           cache: npm
           cache-dependency-path: |
-            package-lock.json
+            backend/package-lock.json
             frontend/package-lock.json
 
       - name: Install Backend Dependencies
-        run: npm ci
+        run: npm ci --prefix backend
 
       - name: Install Frontend Dependencies
         run: npm ci --prefix frontend
 
       - name: Build Backend
-        run: npm run build
+        run: npm run build --prefix backend
 
       - name: Build Frontend
         run: npm run build --prefix frontend
@@ -39,8 +39,8 @@ jobs:
         run: |
           mkdir -p deploy/backend deploy/frontend
 
-          cp -a dist/. deploy/backend/
-          cp package.json package-lock.json ecosystem.config.cjs deploy/backend/
+          cp -a backend/dist/. deploy/backend/
+          cp backend/package.json backend/package-lock.json backend/ecosystem.config.cjs deploy/backend/
 
           cp -a frontend/dist/. deploy/frontend/
 

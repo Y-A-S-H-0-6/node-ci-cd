@@ -1,50 +1,7 @@
 import { useMemo, useState } from "react";
+import { apiRequest } from "../api";
 
-const initialProjects = [
-  {
-    id: 1,
-    name: "Website Redesign",
-    description: "Refresh landing page visuals, navigation flow, and mobile responsiveness.",
-    category: "Design",
-    status: "Active",
-    progress: 72,
-    due: "Jan 10, 2027",
-    members: ["JD", "AL", "MK"],
-  },
-  {
-    id: 2,
-    name: "CI/CD Pipeline Upgrade",
-    description: "Streamline GitHub Actions build artifacts and zero-downtime EC2 reloads.",
-    category: "DevOps",
-    status: "Completed",
-    progress: 100,
-    due: "Dec 20, 2026",
-    members: ["JD", "RP"],
-  },
-  {
-    id: 3,
-    name: "Q1 Marketing Campaign",
-    description: "Coordinate email sequences, social banners, and launch analytics.",
-    category: "Marketing",
-    status: "Active",
-    progress: 45,
-    due: "Jan 28, 2027",
-    members: ["SM", "KT", "JD"],
-  },
-  {
-    id: 4,
-    name: "API Documentation Portal",
-    description: "Centralize endpoint references, request examples, and changelog notes.",
-    category: "Development",
-    status: "On Hold",
-    progress: 30,
-    due: "Feb 15, 2027",
-    members: ["AL", "JD"],
-  },
-];
-
-function ProjectsPage({ search }) {
-  const [projects, setProjects] = useState(initialProjects);
+function ProjectsPage({ search, projects, onProjectsChange, onActivityRefresh, userInitials }) {
   const [statusFilter, setStatusFilter] = useState("All");
   const [showForm, setShowForm] = useState(false);
   const [name, setName] = useState("");
@@ -52,6 +9,7 @@ function ProjectsPage({ search }) {
   const [category, setCategory] = useState("Development");
   const [status, setStatus] = useState("Active");
   const [due, setDue] = useState("Jan 30, 2027");
+  const [error, setError] = useState("");
 
   const counts = useMemo(
     () => ({
@@ -81,47 +39,72 @@ function ProjectsPage({ search }) {
     });
   }, [projects, statusFilter, search]);
 
-  const handleAddProject = (event) => {
+  const handleAddProject = async (event) => {
     event.preventDefault();
     if (!name.trim()) return;
+    setError("");
 
-    const newProject = {
-      id: Date.now(),
-      name: name.trim(),
-      description: description.trim() || "New project workspace ready for planning.",
-      category,
-      status,
-      progress: status === "Completed" ? 100 : 10,
-      due: due.trim() || "TBD",
-      members: ["JD"],
-    };
+    try {
+      const data = await apiRequest("/projects", {
+        method: "POST",
+        body: JSON.stringify({
+          name: name.trim(),
+          description: description.trim() || "New project workspace ready for planning.",
+          category,
+          status,
+          progress: status === "Completed" ? 100 : 10,
+          due: due.trim() || "TBD",
+          members: [userInitials],
+        }),
+      });
 
-    setProjects((prev) => [newProject, ...prev]);
-    setName("");
-    setDescription("");
-    setCategory("Development");
-    setStatus("Active");
-    setDue("Jan 30, 2027");
-    setShowForm(false);
-    setStatusFilter("All");
+      onProjectsChange((prev) => [data.project, ...prev]);
+      onActivityRefresh();
+      setName("");
+      setDescription("");
+      setCategory("Development");
+      setStatus("Active");
+      setDue("Jan 30, 2027");
+      setShowForm(false);
+      setStatusFilter("All");
+    } catch (err) {
+      setError(err.message || "Failed to create project");
+    }
   };
 
-  const bumpProgress = (id) => {
-    setProjects((prev) =>
-      prev.map((project) => {
-        if (project.id !== id) return project;
-        const nextProgress = Math.min(100, project.progress + 10);
-        return {
-          ...project,
-          progress: nextProgress,
-          status: nextProgress === 100 ? "Completed" : project.status === "On Hold" ? "Active" : project.status,
-        };
-      })
-    );
+  const bumpProgress = async (project) => {
+    setError("");
+    const nextProgress = Math.min(100, project.progress + 10);
+    const nextStatus =
+      nextProgress === 100
+        ? "Completed"
+        : project.status === "On Hold"
+        ? "Active"
+        : project.status;
+
+    try {
+      const data = await apiRequest(`/projects/${project.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ progress: nextProgress, status: nextStatus }),
+      });
+      onProjectsChange((prev) =>
+        prev.map((item) => (item.id === project.id ? data.project : item))
+      );
+      onActivityRefresh();
+    } catch (err) {
+      setError(err.message || "Failed to update project");
+    }
   };
 
-  const deleteProject = (id) => {
-    setProjects((prev) => prev.filter((project) => project.id !== id));
+  const deleteProject = async (id) => {
+    setError("");
+    try {
+      await apiRequest(`/projects/${id}`, { method: "DELETE" });
+      onProjectsChange((prev) => prev.filter((project) => project.id !== id));
+      onActivityRefresh();
+    } catch (err) {
+      setError(err.message || "Failed to delete project");
+    }
   };
 
   const statusClass = (value) => value.toLowerCase().replace(/\s+/g, "-");
@@ -130,8 +113,10 @@ function ProjectsPage({ search }) {
     <main className="dashboard">
       <section className="welcome">
         <h1>Projects</h1>
-        <p>Track milestones, team progress, and delivery status across all workspaces</p>
+        <p>Track milestones, team progress, and delivery status across your personal workspaces</p>
       </section>
+
+      {error && <div className="auth-error">{error}</div>}
 
       <section className="stats-grid">
         <div className="stat-card">
@@ -243,8 +228,8 @@ function ProjectsPage({ search }) {
         {filteredProjects.length === 0 ? (
           <div className="empty-state">
             <div>◫</div>
-            <h3>No matching projects</h3>
-            <p>Try another filter or create a new project.</p>
+            <h3>No projects yet</h3>
+            <p>Click "New Project" to save your first project to the database.</p>
           </div>
         ) : (
           <div className="projects-grid">
@@ -275,7 +260,7 @@ function ProjectsPage({ search }) {
 
                 <div className="project-card-footer">
                   <div className="member-stack">
-                    {project.members.map((initials, index) => (
+                    {(project.members || []).map((initials, index) => (
                       <span className="member-dot" key={`${project.id}-${initials}-${index}`}>
                         {initials}
                       </span>
@@ -288,7 +273,7 @@ function ProjectsPage({ search }) {
                   <button
                     type="button"
                     className="project-action-btn"
-                    onClick={() => bumpProgress(project.id)}
+                    onClick={() => bumpProgress(project)}
                     disabled={project.progress >= 100}
                   >
                     {project.progress >= 100 ? "Completed" : "+10% Progress"}
@@ -323,4 +308,3 @@ function ProjectsPage({ search }) {
 }
 
 export default ProjectsPage;
-

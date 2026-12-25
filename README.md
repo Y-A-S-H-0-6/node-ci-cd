@@ -1,13 +1,35 @@
-# Express Js With Typescript Starter KIT 🙌
+# Full-Stack App (Express + TypeScript & React + Vite)
 
-## After cloning run the below command to run the project
+## Project Structure
 
-```js
-npm install && npm run dev
+```
+.
+├── backend/          # Express 5 + TypeScript API
+│   ├── src/
+│   │   ├── config/   # Environment configuration
+│   │   ├── controllers/
+│   │   ├── routes/
+│   │   ├── app.ts
+│   │   └── index.ts
+│   ├── ecosystem.config.cjs
+│   ├── package.json
+│   └── tsconfig.json
+├── frontend/         # React 19 + Vite 8 app
+└── .github/workflows/deploy.yml
 ```
 
-**Now All Set you can open below url to see your page**
+## Run Locally
 
-```js 
-http://localhost:8000
+### Backend
+```bash
+cd backend
+npm install
+npm run dev
+```
+
+### Frontend
+```bash
+cd frontend
+npm install
+npm run dev
 ```

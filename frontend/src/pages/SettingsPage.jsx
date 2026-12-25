@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 function getInitials(name) {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "JD";
+  const parts = (name || "").trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "ME";
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
@@ -10,16 +10,32 @@ function getInitials(name) {
 function SettingsPage({ profile, onSaveProfile }) {
   const [form, setForm] = useState(profile);
   const [saved, setSaved] = useState(false);
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    setForm(profile);
+  }, [profile]);
 
   const updateField = (key, value) => {
     setForm((prev) => ({ ...prev, [key]: value }));
     setSaved(false);
+    setError("");
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
-    onSaveProfile(form);
-    setSaved(true);
+    setSaving(true);
+    setError("");
+    setSaved(false);
+    try {
+      await onSaveProfile(form);
+      setSaved(true);
+    } catch (err) {
+      setError(err.message || "Failed to save changes");
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -28,6 +44,8 @@ function SettingsPage({ profile, onSaveProfile }) {
         <h1>Settings & Profile</h1>
         <p>Manage your account details, default task behavior, and notifications</p>
       </section>
+
+      {error && <div className="auth-error">{error}</div>}
 
       <form className="settings-layout" onSubmit={handleSubmit}>
         <section className="settings-card">
@@ -47,7 +65,7 @@ function SettingsPage({ profile, onSaveProfile }) {
               <span>Full Name</span>
               <input
                 type="text"
-                value={form.name}
+                value={form.name || ""}
                 onChange={(event) => updateField("name", event.target.value)}
                 placeholder="John Doe"
                 required
@@ -58,7 +76,7 @@ function SettingsPage({ profile, onSaveProfile }) {
               <span>Email Address</span>
               <input
                 type="email"
-                value={form.email}
+                value={form.email || ""}
                 onChange={(event) => updateField("email", event.target.value)}
                 placeholder="john@example.com"
                 required
@@ -69,7 +87,7 @@ function SettingsPage({ profile, onSaveProfile }) {
               <span>Role</span>
               <input
                 type="text"
-                value={form.role}
+                value={form.role || ""}
                 onChange={(event) => updateField("role", event.target.value)}
                 placeholder="Product Engineer"
               />
@@ -78,7 +96,7 @@ function SettingsPage({ profile, onSaveProfile }) {
             <label className="settings-field">
               <span>Default Task Priority</span>
               <select
-                value={form.defaultPriority}
+                value={form.defaultPriority || "Medium"}
                 onChange={(event) => updateField("defaultPriority", event.target.value)}
               >
                 <option>High</option>
@@ -100,7 +118,7 @@ function SettingsPage({ profile, onSaveProfile }) {
               </div>
               <input
                 type="checkbox"
-                checked={form.emailNotifications}
+                checked={Boolean(form.emailNotifications)}
                 onChange={(event) => updateField("emailNotifications", event.target.checked)}
               />
             </label>
@@ -112,7 +130,7 @@ function SettingsPage({ profile, onSaveProfile }) {
               </div>
               <input
                 type="checkbox"
-                checked={form.weeklySummary}
+                checked={Boolean(form.weeklySummary)}
                 onChange={(event) => updateField("weeklySummary", event.target.checked)}
               />
             </label>
@@ -124,7 +142,7 @@ function SettingsPage({ profile, onSaveProfile }) {
               </div>
               <input
                 type="checkbox"
-                checked={form.dueReminders}
+                checked={Boolean(form.dueReminders)}
                 onChange={(event) => updateField("dueReminders", event.target.checked)}
               />
             </label>
@@ -132,10 +150,10 @@ function SettingsPage({ profile, onSaveProfile }) {
 
           <div className="settings-actions">
             {saved && (
-              <span className="saved-banner">✓ Changes saved successfully</span>
+              <span className="saved-banner">✓ Changes saved to database</span>
             )}
-            <button type="submit" className="add-task-btn">
-              Save Changes
+            <button type="submit" className="add-task-btn" disabled={saving}>
+              {saving ? "Saving..." : "Save Changes"}
             </button>
           </div>
         </section>
@@ -149,4 +167,3 @@ function SettingsPage({ profile, onSaveProfile }) {
 }
 
 export default SettingsPage;
-

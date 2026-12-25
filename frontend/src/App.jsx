@@ -1,27 +1,9 @@
-
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import "./App.css";
+import { apiRequest, getToken, setToken } from "./api";
+import AuthPage from "./pages/AuthPage";
 import ProjectsPage from "./pages/ProjectsPage";
 import SettingsPage from "./pages/SettingsPage";
-
-const initialTasks = [
-  { id: 1, title: "Review project proposal", due: "2:00 PM", category: "Marketing", priority: "High", completed: false, dueToday: true },
-  { id: 2, title: "Team meeting notes", due: "10:30 AM", category: "Management", priority: "Done", completed: true, dueToday: true },
-  { id: 3, title: "Update documentation", due: "Tomorrow", category: "Development", priority: "Medium", completed: false, dueToday: false },
-  { id: 4, title: "Prepare presentation slides", due: "Friday", category: "Sales", priority: "Low", completed: false, dueToday: false },
-  { id: 5, title: "Code review for new feature", due: "5:00 PM", category: "Development", priority: "High", completed: false, dueToday: true },
-  { id: 6, title: "Send weekly project report", due: "Today", category: "Marketing", priority: "Medium", completed: false, dueToday: true },
-];
-
-const initialProfile = {
-  name: "John Doe",
-  email: "john.doe@example.com",
-  role: "Full-Stack Developer",
-  defaultPriority: "Medium",
-  emailNotifications: true,
-  weeklySummary: true,
-  dueReminders: true,
-};
 
 const navItems = [
   { id: "dashboard", label: "Dashboard" },
@@ -31,22 +13,100 @@ const navItems = [
 ];
 
 function getInitials(name) {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "JD";
+  const parts = (name || "").trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "ME";
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
+function formatTime(iso) {
+  try {
+    return new Date(iso).toLocaleString([], {
+      month: "short",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  } catch {
+    return "";
+  }
+}
+
 function App() {
-  const [tasks, setTasks] = useState(initialTasks);
-  const [profile, setProfile] = useState(initialProfile);
+  const [user, setUser] = useState(null);
+  const [authChecking, setAuthChecking] = useState(true);
+  const [tasks, setTasks] = useState([]);
+  const [projects, setProjects] = useState([]);
+  const [activities, setActivities] = useState([]);
   const [activeFilter, setActiveFilter] = useState("all");
   const [search, setSearch] = useState("");
   const [showForm, setShowForm] = useState(false);
   const [newTask, setNewTask] = useState("");
-  const [newPriority, setNewPriority] = useState(initialProfile.defaultPriority);
+  const [newPriority, setNewPriority] = useState("Medium");
   const [newCategory, setNewCategory] = useState("Development");
   const [activePage, setActivePage] = useState("dashboard");
+  const [error, setError] = useState("");
+
+  const loadActivities = useCallback(async () => {
+    try {
+      const data = await apiRequest("/activities");
+      setActivities(data.activities || []);
+    } catch {
+      // Keep UI usable even if activity refresh fails transiently
+    }
+  }, []);
+
+  const loadWorkspaceData = useCallback(async () => {
+    const [tasksData, projectsData, activitiesData] = await Promise.all([
+      apiRequest("/tasks"),
+      apiRequest("/projects"),
+      apiRequest("/activities"),
+    ]);
+    setTasks(tasksData.tasks || []);
+    setProjects(projectsData.projects || []);
+    setActivities(activitiesData.activities || []);
+  }, []);
+
+  useEffect(() => {
+    const bootstrap = async () => {
+      if (!getToken()) {
+        setAuthChecking(false);
+        return;
+      }
+
+      try {
+        const meData = await apiRequest("/auth/me");
+        setUser(meData.user);
+        setNewPriority(meData.user.defaultPriority || "Medium");
+        await loadWorkspaceData();
+      } catch {
+        setToken(null);
+        setUser(null);
+      } finally {
+        setAuthChecking(false);
+      }
+    };
+
+    bootstrap();
+  }, [loadWorkspaceData]);
+
+  const handleAuthSuccess = async (authenticatedUser) => {
+    setUser(authenticatedUser);
+    setNewPriority(authenticatedUser.defaultPriority || "Medium");
+    setActivePage("dashboard");
+    setError("");
+    await loadWorkspaceData();
+  };
+
+  const handleLogout = () => {
+    setToken(null);
+    setUser(null);
+    setTasks([]);
+    setProjects([]);
+    setActivities([]);
+    setSearch("");
+    setActivePage("dashboard");
+  };
 
   const total = tasks.length;
   const completed = tasks.filter((task) => task.completed).length;
@@ -56,7 +116,6 @@ function App() {
   const filteredTasks = useMemo(() => {
     return tasks.filter((task) => {
       const matchesSearch = task.title.toLowerCase().includes(search.toLowerCase());
-
       const matchesFilter =
         activeFilter === "all" ||
         (activeFilter === "high" && task.priority === "High" && !task.completed) ||
@@ -66,53 +125,92 @@ function App() {
     });
   }, [tasks, activeFilter, search]);
 
-  const toggleTask = (id) => {
-    setTasks((previous) =>
-      previous.map((task) =>
-        task.id === id
-          ? { ...task, completed: !task.completed, priority: !task.completed ? "Done" : "Medium" }
-          : task
-      )
-    );
+  const toggleTask = async (task) => {
+    setError("");
+    try {
+      const data = await apiRequest(`/tasks/${task.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          completed: !task.completed,
+          priority: !task.completed ? "Done" : user?.defaultPriority || "Medium",
+        }),
+      });
+      setTasks((previous) =>
+        previous.map((item) => (item.id === task.id ? data.task : item))
+      );
+      loadActivities();
+    } catch (err) {
+      setError(err.message || "Failed to update task");
+    }
   };
 
-  const deleteTask = (id) => {
-    setTasks((previous) => previous.filter((task) => task.id !== id));
+  const deleteTask = async (id) => {
+    setError("");
+    try {
+      await apiRequest(`/tasks/${id}`, { method: "DELETE" });
+      setTasks((previous) => previous.filter((task) => task.id !== id));
+      loadActivities();
+    } catch (err) {
+      setError(err.message || "Failed to delete task");
+    }
   };
 
-  const addTask = (event) => {
+  const addTask = async (event) => {
     event.preventDefault();
-
     if (!newTask.trim()) return;
+    setError("");
 
-    setTasks((previous) => [
-      {
-        id: Date.now(),
-        title: newTask.trim(),
-        due: "Today",
-        category: newCategory,
-        priority: newPriority,
-        completed: false,
-        dueToday: true,
-      },
-      ...previous,
-    ]);
-
-    setNewTask("");
-    setShowForm(false);
-    setActiveFilter("all");
+    try {
+      const data = await apiRequest("/tasks", {
+        method: "POST",
+        body: JSON.stringify({
+          title: newTask.trim(),
+          due: "Today",
+          category: newCategory,
+          priority: newPriority,
+          dueToday: true,
+        }),
+      });
+      setTasks((previous) => [data.task, ...previous]);
+      loadActivities();
+      setNewTask("");
+      setShowForm(false);
+      setActiveFilter("all");
+    } catch (err) {
+      setError(err.message || "Failed to create task");
+    }
   };
 
-  const greeting = new Date().getHours() < 12
-    ? "Good morning"
-    : new Date().getHours() < 17
-    ? "Good afternoon"
-    : "Good evening";
-
-  const handleSaveProfile = (updatedProfile) => {
-    setProfile(updatedProfile);
-    setNewPriority(updatedProfile.defaultPriority);
+  const handleSaveProfile = async (updatedProfile) => {
+    const data = await apiRequest("/auth/profile", {
+      method: "PUT",
+      body: JSON.stringify(updatedProfile),
+    });
+    setUser(data.user);
+    setNewPriority(data.user.defaultPriority || "Medium");
+    loadActivities();
   };
+
+  const greeting =
+    new Date().getHours() < 12
+      ? "Good morning"
+      : new Date().getHours() < 17
+      ? "Good afternoon"
+      : "Good evening";
+
+  if (authChecking) {
+    return (
+      <div className="auth-shell">
+        <div className="auth-loading">Loading your workspace...</div>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return <AuthPage onAuthSuccess={handleAuthSuccess} />;
+  }
+
+  const userInitials = getInitials(user.name);
 
   const renderTopbar = () => (
     <nav className="topbar">
@@ -164,44 +262,50 @@ function App() {
             />
           </div>
         )}
-        <button className="notification-btn" aria-label="Notifications">
-          ♟
-          <span className="notification-dot"></span>
+        <button
+          type="button"
+          className="logout-btn"
+          onClick={handleLogout}
+        >
+          Logout
         </button>
         <button
           type="button"
           className="avatar avatar-btn"
           onClick={() => setActivePage("settings")}
           aria-label="Open settings"
-          title={profile.name}
+          title={user.name}
         >
-          {getInitials(profile.name)}
+          {userInitials}
         </button>
       </div>
     </nav>
   );
 
-  // Projects page
   if (activePage === "projects") {
     return (
       <div className="app">
         {renderTopbar()}
-        <ProjectsPage search={search} />
+        <ProjectsPage
+          search={search}
+          projects={projects}
+          onProjectsChange={setProjects}
+          onActivityRefresh={loadActivities}
+          userInitials={userInitials}
+        />
       </div>
     );
   }
 
-  // Settings / Profile page
   if (activePage === "settings") {
     return (
       <div className="app">
         {renderTopbar()}
-        <SettingsPage profile={profile} onSaveProfile={handleSaveProfile} />
+        <SettingsPage profile={user} onSaveProfile={handleSaveProfile} />
       </div>
     );
   }
 
-  // About Us page
   if (activePage === "about") {
     return (
       <div className="app">
@@ -264,33 +368,33 @@ function App() {
     <div className="app">
       {renderTopbar()}
 
-      {/* Dashboard */}
       <main className="dashboard">
         <section className="welcome">
-          <h1>{greeting}, there <span>👋</span></h1>
+          <h1>{greeting}, {user.name} <span>👋</span></h1>
           <p>You have {pending} tasks to complete today</p>
         </section>
 
-        {/* Statistics */}
+        {error && <div className="auth-error">{error}</div>}
+
         <section className="stats-grid">
           <div className="stat-card">
             <div className="stat-top">
               <div className="stat-icon blue-icon">☷</div>
-              <span className="stat-badge green-badge">+12%</span>
+              <span className="stat-badge blue-badge">Saved</span>
             </div>
             <p className="stat-label">Total Tasks</p>
             <h2>{total}</h2>
-            <span className="stat-description">Your complete task list</span>
+            <span className="stat-description">Synced with PostgreSQL</span>
           </div>
 
           <div className="stat-card">
             <div className="stat-top">
               <div className="stat-icon green-icon">✓</div>
-              <span className="stat-badge blue-badge">{progress}%</span>
+              <span className="stat-badge green-badge">{progress}%</span>
             </div>
             <p className="stat-label">Completed</p>
             <h2>{completed}</h2>
-            <span className="stat-description">Great progress this week!</span>
+            <span className="stat-description">Your personal progress</span>
           </div>
 
           <div className="stat-card">
@@ -306,11 +410,10 @@ function App() {
           </div>
         </section>
 
-        {/* Tasks */}
         <section className="tasks-panel">
           <div className="tasks-heading">
             <div>
-              <h2>Today's Tasks</h2>
+              <h2>Your Tasks</h2>
               <p>{pending} tasks remaining</p>
             </div>
             <button
@@ -387,8 +490,8 @@ function App() {
             {filteredTasks.length === 0 ? (
               <div className="empty-state">
                 <div>✓</div>
-                <h3>No tasks found</h3>
-                <p>Try another filter or add a new task.</p>
+                <h3>No tasks yet</h3>
+                <p>Add your first task to store it under your account.</p>
               </div>
             ) : (
               filteredTasks.map((task) => (
@@ -400,7 +503,7 @@ function App() {
                     className="task-checkbox"
                     type="checkbox"
                     checked={task.completed}
-                    onChange={() => toggleTask(task.id)}
+                    onChange={() => toggleTask(task)}
                     aria-label={`Complete ${task.title}`}
                   />
 
@@ -437,6 +540,30 @@ function App() {
               View all tasks <span>→</span>
             </button>
           </footer>
+        </section>
+
+        <section className="activity-panel">
+          <div className="tasks-heading">
+            <div>
+              <h2>Recent Activity</h2>
+              <p>Latest actions recorded for {user.name}</p>
+            </div>
+          </div>
+          {activities.length === 0 ? (
+            <p className="activity-empty">No recent activity yet.</p>
+          ) : (
+            <ul className="activity-list">
+              {activities.map((item) => (
+                <li className="activity-item" key={item.id}>
+                  <div>
+                    <strong>{item.action}</strong>
+                    {item.details ? <span> — {item.details}</span> : null}
+                  </div>
+                  <time>{formatTime(item.createdAt)}</time>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
 
         <div className="page-footer">
