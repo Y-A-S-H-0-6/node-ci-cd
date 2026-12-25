@@ -562,7 +562,7 @@
   color: #ed7474;
 }
 
-/* Responsive design */
+/* Responsive dashboard */
 @media (max-width: 700px) {
   .topbar {
     padding: 0 15px;
@@ -711,5 +711,154 @@
   .task-delete {
     display: grid;
     place-items: center;
+  }
+}
+
+/* About Us navigation button */
+.about-nav-btn {
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 10px;
+  background: #e8efff;
+  color: #2864eb;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.2s ease;
+}
+
+.about-nav-btn:hover {
+  background: #dce7ff;
+}
+
+/* About Us page */
+.about-page {
+  width: min(100% - 48px, 1035px);
+  margin: 0 auto;
+  padding: 40px 0 25px;
+}
+
+.about-hero {
+  padding: 55px 35px;
+  text-align: center;
+  background: linear-gradient(135deg, #e8f0ff, #ffffff);
+  border: 1px solid #e2eaf8;
+  border-radius: 20px;
+}
+
+.about-tag {
+  color: #2864eb;
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 1.5px;
+}
+
+.about-hero h1 {
+  margin: 14px 0;
+  color: #172033;
+  font-size: 36px;
+  letter-spacing: -0.8px;
+}
+
+.about-hero p,
+.about-content p,
+.contact-section > p {
+  color: #657083;
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+.about-content {
+  margin: 25px 0;
+  padding: 28px;
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+}
+
+.about-content h2,
+.contact-section h2 {
+  color: #172033;
+  font-size: 22px;
+  margin-top: 10px;
+  margin-bottom: 10px;
+}
+
+.contact-section {
+  padding: 30px;
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  text-align: center;
+}
+
+.contact-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 15px;
+  margin-top: 25px;
+}
+
+.contact-card {
+  min-height: 125px;
+  padding: 22px 12px;
+  background: #f7f9fd;
+  border: 1px solid #e7ecf4;
+  border-radius: 13px;
+}
+
+.contact-card > span {
+  color: #2864eb;
+  font-size: 24px;
+}
+
+.contact-card h3 {
+  color: #263247;
+  font-size: 14px;
+  margin: 12px 0 5px;
+}
+
+.contact-card p {
+  min-height: 10px;
+  margin: 0;
+}
+
+@media (max-width: 700px) {
+  .about-page {
+    width: calc(100% - 30px);
+    padding-top: 25px;
+  }
+}
+
+@media (max-width: 480px) {
+  .about-page {
+    width: calc(100% - 24px);
+    padding-top: 20px;
+  }
+
+  .about-hero {
+    padding: 40px 18px;
+  }
+
+  .about-hero h1 {
+    font-size: 29px;
+  }
+
+  .about-content {
+    padding: 22px;
+  }
+
+  .contact-section {
+    padding: 22px 14px;
+  }
+
+  .contact-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .about-nav-btn {
+    padding: 9px 11px;
+    font-size: 11px;
   }
 }

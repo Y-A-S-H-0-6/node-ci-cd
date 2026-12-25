@@ -19,6 +19,7 @@ function App() {
   const [newTask, setNewTask] = useState("");
   const [newPriority, setNewPriority] = useState("Medium");
   const [newCategory, setNewCategory] = useState("Development");
+  const [activePage, setActivePage] = useState("dashboard");
 
   const total = tasks.length;
   const completed = tasks.filter((task) => task.completed).length;
@@ -81,6 +82,90 @@ function App() {
     ? "Good afternoon"
     : "Good evening";
 
+  // About Us page
+  if (activePage === "about") {
+    return (
+      <div className="app">
+        <nav className="topbar">
+          <div className="brand">
+            <div className="brand-icon">
+              <svg viewBox="0 0 24 24" fill="none">
+                <path
+                  d="M5 18V6M5 18H19M8 14L11 11L14 13L19 7"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </div>
+            <span>Dashboard</span>
+          </div>
+
+          <div className="nav-right">
+            <button
+              className="about-nav-btn"
+              onClick={() => setActivePage("dashboard")}
+            >
+              ← Back to Dashboard
+            </button>
+            <div className="avatar">JD</div>
+          </div>
+        </nav>
+
+        <main className="about-page">
+          <section className="about-hero">
+            <span className="about-tag">GET TO KNOW US</span>
+            <h1>About Us</h1>
+            <p>
+              We believe in making everyday work simpler,
+              more organized, and more productive.
+            </p>
+          </section>
+
+          <section className="about-content">
+            <h2>Who We Are</h2>
+            <p>
+              We provide a simple and organized platform
+              to help you manage your daily tasks and improve
+              your productivity.
+            </p>
+          </section>
+
+          <section className="contact-section">
+            <span className="about-tag">GET IN TOUCH</span>
+            <h2>Contact Us</h2>
+            <p>Have a question? Feel free to reach us.</p>
+
+            <div className="contact-grid">
+              <div className="contact-card">
+                <span>☎</span>
+                <h3>Phone</h3>
+                <p></p>
+              </div>
+
+              <div className="contact-card">
+                <span>✉</span>
+                <h3>Email</h3>
+                <p></p>
+              </div>
+
+              <div className="contact-card">
+                <span>⌖</span>
+                <h3>Address</h3>
+                <p></p>
+              </div>
+            </div>
+          </section>
+
+          <div className="page-footer">
+            Made for better productivity <span>♥</span>
+          </div>
+        </main>
+      </div>
+    );
+  }
+
   return (
     <div className="app">
       {/* Top navigation */}
@@ -88,13 +173,26 @@ function App() {
         <div className="brand">
           <div className="brand-icon">
             <svg viewBox="0 0 24 24" fill="none">
-              <path d="M5 18V6M5 18H19M8 14L11 11L14 13L19 7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+              <path
+                d="M5 18V6M5 18H19M8 14L11 11L14 13L19 7"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
             </svg>
           </div>
           <span>Dashboard</span>
         </div>
 
         <div className="nav-right">
+          <button
+            className="about-nav-btn"
+            onClick={() => setActivePage("about")}
+          >
+            About Us
+          </button>
+
           <div className="search-box">
             <span className="search-icon">⌕</span>
             <input
@@ -148,7 +246,9 @@ function App() {
             </div>
             <p className="stat-label">Pending</p>
             <h2>{pending}</h2>
-            <span className="stat-description">{tasks.filter(t => t.dueToday && !t.completed).length} due today</span>
+            <span className="stat-description">
+              {tasks.filter((t) => t.dueToday && !t.completed).length} due today
+            </span>
           </div>
         </section>
 
@@ -178,13 +278,19 @@ function App() {
                 required
               />
 
-              <select value={newPriority} onChange={(event) => setNewPriority(event.target.value)}>
+              <select
+                value={newPriority}
+                onChange={(event) => setNewPriority(event.target.value)}
+              >
                 <option>High</option>
                 <option>Medium</option>
                 <option>Low</option>
               </select>
 
-              <select value={newCategory} onChange={(event) => setNewCategory(event.target.value)}>
+              <select
+                value={newCategory}
+                onChange={(event) => setNewCategory(event.target.value)}
+              >
                 <option>Development</option>
                 <option>Marketing</option>
                 <option>Sales</option>
@@ -192,19 +298,34 @@ function App() {
               </select>
 
               <button type="submit" className="save-btn">Save Task</button>
-              <button type="button" className="cancel-btn" onClick={() => setShowForm(false)}>Cancel</button>
+              <button
+                type="button"
+                className="cancel-btn"
+                onClick={() => setShowForm(false)}
+              >
+                Cancel
+              </button>
             </form>
           )}
 
           <div className="filter-tabs">
-            <button className={activeFilter === "all" ? "filter active" : "filter"} onClick={() => setActiveFilter("all")}>
+            <button
+              className={activeFilter === "all" ? "filter active" : "filter"}
+              onClick={() => setActiveFilter("all")}
+            >
               All Tasks ({tasks.length})
             </button>
-            <button className={activeFilter === "high" ? "filter active" : "filter"} onClick={() => setActiveFilter("high")}>
-              High Priority ({tasks.filter(t => t.priority === "High" && !t.completed).length})
+            <button
+              className={activeFilter === "high" ? "filter active" : "filter"}
+              onClick={() => setActiveFilter("high")}
+            >
+              High Priority ({tasks.filter((t) => t.priority === "High" && !t.completed).length})
             </button>
-            <button className={activeFilter === "today" ? "filter active" : "filter"} onClick={() => setActiveFilter("today")}>
-              Due Today ({tasks.filter(t => t.dueToday && !t.completed).length})
+            <button
+              className={activeFilter === "today" ? "filter active" : "filter"}
+              onClick={() => setActiveFilter("today")}
+            >
+              Due Today ({tasks.filter((t) => t.dueToday && !t.completed).length})
             </button>
           </div>
 
@@ -217,7 +338,10 @@ function App() {
               </div>
             ) : (
               filteredTasks.map((task) => (
-                <article className={`task-row ${task.completed ? "task-done" : ""}`} key={task.id}>
+                <article
+                  className={`task-row ${task.completed ? "task-done" : ""}`}
+                  key={task.id}
+                >
                   <input
                     className="task-checkbox"
                     type="checkbox"
@@ -241,7 +365,11 @@ function App() {
                     {task.completed ? "Done" : task.priority}
                   </div>
 
-                  <button className="task-delete" onClick={() => deleteTask(task.id)} aria-label={`Delete ${task.title}`}>
+                  <button
+                    className="task-delete"
+                    onClick={() => deleteTask(task.id)}
+                    aria-label={`Delete ${task.title}`}
+                  >
                     ×
                   </button>
                 </article>
